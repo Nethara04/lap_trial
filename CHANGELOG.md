@@ -2,6 +2,26 @@
 
 ---
 
+## [fe917e8] - 2027-01-01 21:39:24 IST
+
+- **Progression**: `d70f695` --> `ab8a987` --> `fe917e8`
+- **Old Commit Hash**: `d70f695`
+- **New Commit Hash**: `fe917e8`
+- **Timestamp (IST)**: `2027-01-01 21:39:24 IST`
+- **Commit Message**: `Set up navigation and Add the scenario list and Build the conversation screen`
+
+### Progression Summary
+Updated `app.dart` with bottom navigation between Home, Practice, Progress, and Settings, plus theme toggle support.
+Added `scenario_repository.dart`, `scenario_list_screen.dart` (search, category chips, Choose/Skip), and extended `Scenario` with `difficulty` and `learningGoal`.
+Added `practice_screen.dart` with chat bubbles, reply choices, custom reply input, pause/restart/leave controls, and a separate feedback card.
+
+### Keylogger Report
+The latest log file (`2027-01-01__21-13-34.log`) shows copying prompts 07–09 from Microsoft Edge (`BoundaryBuddy_20_Simple_Development_Prompts.pdf`).
+It records pasting them into VS Code (`greatest`), running `git add .`, requesting `commit`, and assembling the commit message.
+The recorded actions match the staged navigation, scenario list, and conversation screen changes.
+
+---
+
 ## [d70f695] - 2027-01-01 21:35:06 IST
 
 - **Progression**: `ccd1e73` --> `df4eb64` --> `d70f695`
