@@ -12,6 +12,8 @@ class Scenario {
     required this.description,
     required this.startNodeId,
     required this.nodes,
+    this.difficulty = 'Beginner',
+    this.learningGoal = 'Express your boundary clearly and calmly.',
   });
 
   final String id;
@@ -20,6 +22,8 @@ class Scenario {
   final String description;
   final String startNodeId;
   final Map<String, DialogueNode> nodes;
+  final String difficulty;
+  final String learningGoal;
 }
 
 class DialogueNode {
