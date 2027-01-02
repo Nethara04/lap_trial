@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/boundary_models.dart';
 import '../services/conversation_engine.dart';
+import '../services/reply_feedback_service.dart';
 
 class PracticeScreen extends StatefulWidget {
   const PracticeScreen({
@@ -22,6 +23,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   final TextEditingController _customReplyController = TextEditingController();
   final List<_ChatMessage> _messages = [];
   FeedbackInfo? _latestFeedback;
+  bool _feedbackUncertain = false;
   bool _paused = false;
 
   @override
@@ -45,6 +47,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     setState(() {
       _messages.add(_ChatMessage(sender: 'You', text: choice.label, isUser: true));
       _latestFeedback = choice.feedback;
+      _feedbackUncertain = false;
       final next = _engine.selectChoice(choice);
       _addNodeMessage(next);
     });
@@ -53,15 +56,29 @@ class _PracticeScreenState extends State<PracticeScreen> {
   void _sendCustomReply() {
     final text = _customReplyController.text.trim();
     if (text.isEmpty) return;
+    final result = ReplyFeedbackService.evaluate(text);
     _customReplyController.clear();
     setState(() {
       _messages.add(_ChatMessage(sender: 'You', text: text, isUser: true));
-      _latestFeedback = const FeedbackInfo(
-        strength: 'Nice job putting your boundary into your own words.',
-        alternative: 'Keep it brief and calm, and name what you can or cannot do.',
-        reflectionTip: 'How did it feel to write that response?',
-      );
+      _latestFeedback = result.feedback;
+      _feedbackUncertain = result.isUncertain;
     });
+  }
+
+  void _showHint() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Hint: ${widget.scenario.learningGoal}')),
+    );
+  }
+
+  void _showSpeechNote() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Optional speech-to-text is off by default. You can always type or tap a choice.',
+        ),
+      ),
+    );
   }
 
   void _restart() {
@@ -69,6 +86,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
       _engine.reset();
       _messages.clear();
       _latestFeedback = null;
+      _feedbackUncertain = false;
       _paused = false;
       _addNodeMessage(_engine.currentNode);
     });
@@ -85,17 +103,22 @@ class _PracticeScreenState extends State<PracticeScreen> {
         title: Text(widget.scenario.title),
         actions: [
           IconButton(
+            tooltip: 'Show hint',
+            icon: const Icon(Icons.lightbulb_outline_rounded),
+            onPressed: _showHint,
+          ),
+          IconButton(
             tooltip: _paused ? 'Resume conversation' : 'Pause conversation',
             icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
             onPressed: () => setState(() => _paused = !_paused),
           ),
           IconButton(
-            tooltip: 'Restart conversation',
+            tooltip: 'Repeat scenario',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _restart,
           ),
           IconButton(
-            tooltip: 'Leave conversation',
+            tooltip: 'Choose another scenario',
             icon: const Icon(Icons.close_rounded),
             onPressed: widget.onLeave,
           ),
@@ -158,10 +181,34 @@ class _PracticeScreenState extends State<PracticeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Feedback', style: theme.textTheme.labelLarge),
-                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        _feedbackUncertain ? 'Feedback (Uncertain)' : 'Feedback',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => setState(() => _latestFeedback = null),
+                        child: const Text('Skip'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _latestFeedback = null);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Got it — you know your situation best.')),
+                          );
+                        },
+                        child: const Text('Disagree'),
+                      ),
+                    ],
+                  ),
                   Text('What worked: ${_latestFeedback!.strength}'),
-                  Text('Try also: ${_latestFeedback!.alternative}'),
+                  Text('Suggestion: ${_latestFeedback!.alternative}'),
+                  Text(
+                    _latestFeedback!.reflectionTip,
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
@@ -192,6 +239,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Row(
                   children: [
+                    IconButton(
+                      tooltip: 'Optional speech-to-text (text always available)',
+                      icon: const Icon(Icons.mic_none_rounded),
+                      onPressed: _showSpeechNote,
+                    ),
                     Expanded(
                       child: TextField(
                         controller: _customReplyController,
